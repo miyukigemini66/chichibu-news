@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秩父経済新聞 記事スケジュール管理</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Hiragino Kaku Gothic Pro', 'Meiryo', 'Yu Gothic', sans-serif;
+  background: #f0f9ff;
+  color: #1e3a5f;
+  min-height: 100vh;
+}
+
+/* ===== HEADER ===== */
+header {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 60%, #0369a1 100%);
+  color: white;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 12px rgba(14,165,233,0.35);
+}
+header .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header .logo-icon { font-size: 1.6rem; line-height: 1; }
+header h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1.2; }
+header .subtitle { font-size: 0.72rem; opacity: 0.75; letter-spacing: 0.08em; }
+.view-toggle {
+  display: flex;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.1);
+}
+.view-btn {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.75);
+  transition: all 0.2s;
+  font-weight: 600;
+  font-family: inherit;
+}
+.view-btn.active { background: rgba(255,255,255,0.25); color: white; }
+
+/* ===== NAV BAR ===== */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border-bottom: 2px solid #bae6fd;
+  padding: 10px 24px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 4px rgba(14,165,233,0.08);
+}
+.month-nav { display: flex; align-items: center; gap: 6px; }
+.nav-arrow {
+  background: #e0f2fe;
+  border: none;
+  border-radius: 50%;
+  width: 30px; height: 30px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #0369a1;
+  transition: background 0.2s;
+  display: flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+.nav-arrow:hover { background: #bae6fd; }
+.month-label {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0369a1;
+  min-width: 120px;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+.btn-today {
+  background: #e0f2fe;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  color: #0369a1;
+  cursor: pointer;
+  font-weight: 700;
+  font-family: inherit;
+  transition: background 0.2s;
+}
+.btn-today:hover { background: #bae6fd; }
+
+/* ===== PHASE FILTERS ===== */
+.phase-filters { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+.phase-btn {
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: all 0.2s;
+  opacity: 0.45;
+  font-family: inherit;
+}
+.phase-btn.active { opacity: 1; }
+.phase-btn:hover { opacity: 0.8; }
+.btn-add {
+  background: linear-gradient(135deg, #0ea5e9, #0369a1);
+  color: white;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: all 0.2s;
+  white-space: nowrap;
+  font-family: inherit;
+  box-shadow: 0 2px 8px rgba(14,165,233,0.3);
+}
+.btn-add:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(14,165,233,0.4); }
+
+/* ===== STATS BAR ===== */
+.stats-bar {
+  display: flex;
+  gap: 16px;
+  padding: 7px 24px;
+  background: #f8fcff;
+  border-bottom: 1px solid #e0f2fe;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stat-item { display: flex; align-items: center; gap: 5px; font-size: 0.73rem; color: #64748b; }
+.stat-count { font-weight: 800; font-size: 1rem; }
+.stat-divider { color: #cbd5e1; font-size: 0.8rem; }
+
+/* ===== LEGEND ===== */
+.legend {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #64748b;
+  padding: 6px 24px;
+  background: white;
+  border-bottom: 1px solid #e0f2fe;
+  flex-wrap: wrap;
+}
+.legend-label { font-weight: 700; color: #94a3b8; }
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* ===== CALENDAR ===== */
+.calendar-wrapper { padding: 16px 24px 24px; }
+.calendar {
+  width: 100%;
+  flex: 1;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(14,165,233,0.12);
+  table-layout: fixed;
+}
+.calendar thead th {
+  background: linear-gradient(to bottom, #e0f2fe, #bae6fd);
+  color: #0369a1;
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.calendar thead th:first-child { color: #ef4444; }
+.calendar thead th:last-child { color: #3b82f6; }
+.calendar tbody td {
+  border: 1px solid #e0f2fe;
+  vertical-align: top;
+  padding: 4px 4px 6px;
+  width: calc(100% / 7);
+  cursor: pointer;
+  transition: background 0.15s;
+  overflow: hidden;
+}
+.calendar tbody td:hover { background: #f0f9ff; }
+.calendar tbody td.other-month { background: #f8fafc; }
+.calendar tbody td.other-month .day-num { color: #cbd5e1; }
+.calendar tbody td.today { background: #fffbeb; }
+.day-num {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+}
+.today .day-num {
+  background: #0ea5e9;
+  color: white;
+  box-shadow: 0 2px 6px rgba(14,165,233,0.4);
+}
+.day-num.sun { color: #ef4444; }
+.day-num.sat { color: #3b82f6; }
+.today .day-num.sun, .today .day-num.sat { color: white; }
+.day-events { display: flex; flex-direction: column; gap: 2px; }
+.event-chip {
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  transition: all 0.15s;
+  line-height: 1.5;
+  display: block;
+}
+.event-chip:hover { opacity: 0.8; transform: translateY(-1px); }
+.event-interview { background: #fef3c7; color: #78350f; border-left: 3px solid #f59e0b; }
+.event-publish { background: #dbeafe; color: #1e3a8a; border-left: 3px solid #3b82f6; }
+
+/* ===== LIST VIEW ===== */
+.list-view { padding: 16px 24px 24px; }
+.list-phase-group { margin-bottom: 20px; }
+.list-phase-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.article-card {
+  background: white;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 6px;
+  border-left: 4px solid #0ea5e9;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.article-card:hover { box-shadow: 0 4px 14px rgba(14,165,233,0.18); transform: translateY(-1px); }
+.article-card-body { flex: 1; min-width: 0; }
+.article-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.article-meta { font-size: 0.73rem; color: #64748b; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ===== PHASE BADGE ===== */
+.phase-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border: 2px solid;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15,23,42,0.5);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: white;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+  animation: slideUp 0.2s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.modal-header {
+  background: linear-gradient(135deg, #0ea5e9, #0369a1);
+  color: white;
+  padding: 18px 22px;
+  border-radius: 18px 18px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-header h2 { font-size: 1rem; font-weight: 800; letter-spacing: 0.04em; }
+.modal-close {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: white;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  font-family: inherit;
+}
+.modal-close:hover { background: rgba(255,255,255,0.35); }
+.modal-body { padding: 22px; }
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0369a1;
+  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 2px solid #bae6fd;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  color: #1e3a5f;
+  font-family: inherit;
+  transition: border-color 0.2s, background 0.2s;
+  background: #f0f9ff;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #0ea5e9;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(14,165,233,0.12);
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-footer {
+  padding: 16px 22px;
+  border-top: 1px solid #e0f2fe;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.btn {
+  padding: 9px 20px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.btn-primary { background: linear-gradient(135deg, #0ea5e9, #0369a1); color: white; box-shadow: 0 2px 8px rgba(14,165,233,0.3); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(14,165,233,0.4); }
+.btn-secondary { background: #e0f2fe; color: #0369a1; }
+.btn-secondary:hover { background: #bae6fd; }
+.btn-danger { background: #fee2e2; color: #dc2626; margin-right: auto; }
+.btn-danger:hover { background: #fecaca; }
+.btn-delete-confirm { background: #dc2626; color: white; margin-right: auto; }
+.btn-delete-confirm:hover { background: #b91c1c; }
+
+/* ===== EMPTY STATE ===== */
+.empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+.empty-state .icon { font-size: 3.5rem; margin-bottom: 12px; }
+.empty-state p { font-size: 0.9rem; margin-bottom: 16px; }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: #0369a1;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  z-index: 300;
+  animation: fadeInUp 0.3s ease;
+  pointer-events: none;
+}
+@keyframes fadeInUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.toast.hide { animation: fadeOut 0.3s ease forwards; }
+@keyframes fadeOut { to { opacity: 0; transform: translateY(10px); } }
+
+/* ===== CALENDAR + TODO LAYOUT ===== */
+.main-layout {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  height: calc(100vh - 198px); /* 画面高さにフィット */
+  overflow: hidden;
+}
+.calendar-wrapper {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 12px 12px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== TODO PANEL ===== */
+.todo-panel {
+  width: 240px;
+  flex-shrink: 0;
+  padding: 12px 24px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.todo-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: default;
+}
+.todo-panel-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #78350f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.todo-count {
+  background: #f59e0b;
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border-radius: 20px;
+  padding: 1px 8px;
+  min-width: 22px;
+  text-align: center;
+}
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.todo-item {
+  background: white;
+  border-radius: 10px;
+  padding: 9px 12px;
+  border-left: 3px solid #94a3b8;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.todo-item:hover {
+  box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+  transform: translateY(-1px);
+  border-left-color: #0ea5e9;
+}
+.todo-item-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1e3a5f;
+  line-height: 1.4;
+  margin-bottom: 3px;
+}
+.todo-item-meta {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.todo-item-phase {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 0.63rem;
+  font-weight: 700;
+  border: 1.5px solid;
+}
+.todo-empty {
+  text-align: center;
+  padding: 20px 8px;
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
+/* ===== WRITER FILTER ===== */
+.writer-filter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.writer-filter-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.writer-select {
+  padding: 5px 28px 5px 10px;
+  border: 2px solid #bae6fd;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: #f0f9ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%230369a1' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center;
+  -webkit-appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  max-width: 160px;
+  transition: border-color 0.2s;
+}
+.writer-select:focus { outline: none; border-color: #0ea5e9; }
+
+/* ===== CHECKLIST VIEW ===== */
+.checklist-view {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+.checklist-month-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.checklist-month-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+.checklist-progress-wrap {
+  background: #e0f2fe;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.checklist-progress-bar-wrap {
+  flex: 1;
+  background: #bae6fd;
+  border-radius: 10px;
+  height: 10px;
+  overflow: hidden;
+}
+.checklist-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #0369a1);
+  border-radius: 10px;
+  transition: width 0.4s ease;
+}
+.checklist-progress-text {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0369a1;
+  white-space: nowrap;
+}
+.checklist-done-badge {
+  background: #0ea5e9;
+  color: white;
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.checklist-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.checklist-task-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  cursor: pointer;
+  user-select: none;
+}
+.checklist-task-item:hover { border-color: #bae6fd; background: #f8fcff; }
+.checklist-task-item.checked {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.checklist-task-item.checked .task-label {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+.task-checkbox {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  border: 2.5px solid #bae6fd;
+  background: white;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  font-size: 0.9rem;
+}
+.checklist-task-item.checked .task-checkbox {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: white;
+}
+.task-label {
+  flex: 1;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #1e3a5f;
+  transition: color 0.2s;
+}
+.task-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.checklist-task-item:hover .task-actions { opacity: 1; }
+.btn-task-action {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 3px 6px;
+  border-radius: 5px;
+  transition: all 0.15s;
+  line-height: 1;
+  font-family: inherit;
+  color: #94a3b8;
+}
+.btn-task-action:hover { background: #f1f5f9; color: #475569; }
+.btn-task-action.danger:hover { color: #ef4444; background: #fee2e2; }
+.task-edit-input {
+  flex: 1;
+  padding: 4px 8px;
+  border: 2px solid #0ea5e9;
+  border-radius: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #1e3a5f;
+  background: white;
+  outline: none;
+}
+.checklist-add-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.checklist-add-row input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 2px solid #bae6fd;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  background: #f0f9ff;
+  color: #1e3a5f;
+  transition: border-color 0.2s;
+}
+.checklist-add-row input:focus {
+  outline: none;
+  border-color: #0ea5e9;
+  background: white;
+}
+.checklist-empty {
+  text-align: center;
+  padding: 32px;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+.checklist-section-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+  margin-top: 4px;
+  padding-left: 4px;
+}
+.writer-select.filtered { background-color: #e0f2fe; border-color: #0ea5e9; }
+
+/* ===== WRITER MANAGER MODAL ===== */
+.writer-manager-modal {
+  background: white;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+  animation: slideUp 0.2s ease;
+}
+.writer-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  margin-bottom: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1e3a5f;
+}
+.writer-list-item:hover { background: #f0f9ff; }
+.btn-remove-writer {
+  background: #fee2e2;
+  border: none;
+  color: #dc2626;
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: inherit;
+  transition: background 0.2s;
+}
+.btn-remove-writer:hover { background: #fecaca; }
+.writer-add-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.writer-add-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 2px solid #bae6fd;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  background: #f0f9ff;
+  color: #1e3a5f;
+}
+.writer-add-row input:focus {
+  outline: none;
+  border-color: #0ea5e9;
+  background: white;
+}
+.btn-manage-writers {
+  background: transparent;
+  border: 2px solid rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.85);
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-manage-writers:hover { background: rgba(255,255,255,0.15); color: white; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .main-layout { flex-direction: column; height: auto; overflow: visible; }
+  .todo-panel { width: 100%; padding: 0 24px 16px; }
+  .calendar-wrapper { padding: 16px 24px; width: 100%; height: auto; }
+  .calendar tbody td { min-height: 80px; }
+}
+@media (max-width: 640px) {
+  header { flex-direction: column; gap: 8px; text-align: center; padding: 12px; }
+  .nav-bar { padding: 8px 12px; }
+  .calendar-wrapper { padding: 8px 12px 16px; }
+  .list-view { padding: 8px 12px 16px; }
+  .todo-panel { padding: 0 12px 16px; }
+  .stats-bar, .legend { padding: 6px 12px; }
+  .calendar tbody td { min-height: 60px; padding: 2px; }
+  .event-chip { font-size: 0.58rem; }
+  .form-row { grid-template-columns: 1fr; }
+  .modal-body { padding: 16px; }
+  .modal-footer { padding: 12px 16px; flex-wrap: wrap; }
+  .writer-filter-wrap { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📰</div>
+    <div>
+      <div class="subtitle">編集部 内部管理システム</div>
+      <h1>秩父経済新聞 記事スケジュール</h1>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="btn-manage-writers" onclick="openWriterManager()">👥 ライター管理</button>
+    <div class="view-toggle">
+      <button class="view-btn active" id="calViewBtn" onclick="setView('calendar')">📅 カレンダー</button>
+      <button class="view-btn" id="listViewBtn" onclick="setView('list')">📋 一覧</button>
+      <button class="view-btn" id="checkViewBtn" onclick="setView('checklist')">☑️ 月次チェック</button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== NAV BAR ===== -->
+<div class="nav-bar">
+  <div class="month-nav">
+    <button class="nav-arrow" onclick="changeMonth(-1)">◀</button>
+    <div class="month-label" id="monthLabel"></div>
+    <button class="nav-arrow" onclick="changeMonth(1)">▶</button>
+    <button class="btn-today" onclick="goToday()">今日</button>
+  </div>
+  <div class="phase-filters" id="phaseFilters"></div>
+  <div class="writer-filter-wrap">
+    <span class="writer-filter-label">👤</span>
+    <select class="writer-select" id="writerFilter" onchange="setWriterFilter(this.value)">
+      <option value="">全ライター</option>
+    </select>
+  </div>
+  <button class="btn-add" onclick="openModal()">＋ 記事を追加</button>
+</div>
+
+<!-- ===== STATS BAR ===== -->
+<div class="stats-bar" id="statsBar"></div>
+
+<!-- ===== LEGEND ===== -->
+<div class="legend">
+  <span class="legend-label">カレンダー表示：</span>
+  <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> 取材日</span>
+  <span class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span> 掲載日</span>
+  <span style="margin-left:4px;" class="legend-label">フェーズ：</span>
+  <span class="legend-item"><span class="phase-badge" style="background:#f1f5f9;color:#64748b;border-color:#94a3b8;">取材日未定</span></span>
+  <span class="legend-item"><span class="phase-badge" style="background:#fffbeb;color:#92400e;border-color:#f59e0b;">取材予定</span></span>
+  <span class="legend-item"><span class="phase-badge" style="background:#f0fdf4;color:#166534;border-color:#22c55e;">執筆中</span></span>
+  <span class="legend-item"><span class="phase-badge" style="background:#faf5ff;color:#6b21a8;border-color:#a855f7;">校正中</span></span>
+  <span class="legend-item"><span class="phase-badge" style="background:#eff6ff;color:#1e3a8a;border-color:#3b82f6;">掲載日確定</span></span>
+  <span class="legend-item"><span class="phase-badge" style="background:#f1f5f9;color:#475569;border-color:#94a3b8;">掲載済み</span></span>
+</div>
+
+<!-- ===== CALENDAR VIEW ===== -->
+<div id="calendarView">
+  <div class="main-layout">
+    <div class="calendar-wrapper">
+      <table class="calendar">
+        <thead>
+          <tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr>
+        </thead>
+        <tbody id="calendarBody"></tbody>
+      </table>
+    </div>
+    <!-- TODO PANEL -->
+    <div class="todo-panel" id="todoPanel"></div>
+  </div>
+</div>
+
+<!-- ===== LIST VIEW ===== -->
+<div class="list-view" id="listView" style="display:none;">
+  <div id="listContainer"></div>
+</div>
+
+<!-- ===== CHECKLIST VIEW ===== -->
+<div class="checklist-view" id="checklistView" style="display:none;">
+  <div class="checklist-month-header">
+    <div class="checklist-month-title" id="checklistMonthTitle"></div>
+    <div id="checklistDoneBadge"></div>
+  </div>
+  <div class="checklist-progress-wrap" id="checklistProgressWrap">
+    <div class="checklist-progress-bar-wrap">
+      <div class="checklist-progress-bar" id="checklistProgressBar" style="width:0%"></div>
+    </div>
+    <div class="checklist-progress-text" id="checklistProgressText">0 / 0 完了</div>
+  </div>
+  <div class="checklist-section-label">タスク一覧</div>
+  <div class="checklist-task-list" id="checklistTaskList"></div>
+  <div class="checklist-add-row">
+    <input type="text" id="newTaskInput" placeholder="＋ 新しいタスクを追加..." onkeydown="if(event.key==='Enter' && !event.isComposing)addChecklistTask()" />
+    <button class="btn btn-primary" onclick="addChecklistTask()">追加</button>
+  </div>
+</div>
+
+<!-- ===== WRITER MANAGER MODAL ===== -->
+<div class="modal-overlay" id="writerManagerOverlay" onclick="handleWriterOverlayClick(event)">
+  <div class="writer-manager-modal">
+    <div class="modal-header">
+      <h2>👥 ライター管理</h2>
+      <button class="modal-close" onclick="closeWriterManager()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="writerListContainer"></div>
+      <div class="writer-add-row">
+        <input type="text" id="newWriterInput" placeholder="新しいライター名を入力..." onkeydown="if(event.key==='Enter')addWriter()" />
+        <button class="btn btn-primary" onclick="addWriter()">追加</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeWriterManager()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">✏️ 記事を追加</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>📝 記事タイトル <span style="color:#ef4444;">*</span></label>
+        <input type="text" id="fTitle" placeholder="例：秩父の新商業施設がオープン" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>👤 担当ライター</label>
+          <input type="text" id="fWriter" list="writerDatalist" placeholder="選択または入力" autocomplete="off" />
+          <datalist id="writerDatalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label>🏷️ フェーズ</label>
+          <select id="fPhase">
+            <option value="取材日未定">取材日未定</option>
+            <option value="取材予定">取材予定</option>
+            <option value="執筆中">執筆中</option>
+            <option value="校正中">校正中</option>
+            <option value="掲載日確定">掲載日確定</option>
+            <option value="掲載済み">掲載済み</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>📷 取材日</label>
+          <input type="date" id="fInterviewDate" />
+        </div>
+        <div class="form-group">
+          <label>📰 掲載予定日</label>
+          <input type="date" id="fPublishDate" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>💬 メモ・備考</label>
+        <textarea id="fNote" placeholder="補足情報など..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="btnDelete" onclick="confirmDelete()" style="display:none;">🗑 削除</button>
+      <button class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveArticle()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONSTANTS =====
+const PHASES = ['取材日未定','取材予定','執筆中','校正中','掲載日確定','掲載済み'];
+const PHASE_STYLE = {
+  '取材日未定': { bg:'#f1f5f9', color:'#64748b', border:'#94a3b8' },
+  '取材予定':   { bg:'#fffbeb', color:'#92400e', border:'#f59e0b' },
+  '執筆中':     { bg:'#f0fdf4', color:'#166534', border:'#22c55e' },
+  '校正中':     { bg:'#faf5ff', color:'#6b21a8', border:'#a855f7' },
+  '掲載日確定': { bg:'#eff6ff', color:'#1e3a8a', border:'#3b82f6' },
+  '掲載済み':   { bg:'#f1f5f9', color:'#475569', border:'#94a3b8' },
+};
+const PHASE_ICON = {
+  '取材日未定':'❓', '取材予定':'📅', '執筆中':'✍️',
+  '校正中':'🔍', '掲載日確定':'✅', '掲載済み':'🗞',
+};
+
+// ===== STATE =====
+let articles = JSON.parse(localStorage.getItem('chichibu_articles_v2') || 'null') || getSampleData();
+let writers = JSON.parse(localStorage.getItem('chichibu_writers_v1') || 'null') || ['田中花子','鈴木一郎','佐藤美咲'];
+// チェックリスト: tasks=タスク名リスト, checks={'2026-04': ['タスク名', ...]}
+let checklistTasks = JSON.parse(localStorage.getItem('chichibu_cl_tasks_v1') || 'null') || [
+  '原稿の最終確認',
+  '請求書の処理',
+  '翌月の取材スケジュール確認',
+  'SNS投稿の振り返り',
+];
+let checklistChecks = JSON.parse(localStorage.getItem('chichibu_cl_checks_v1') || '{}');
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let editingId = null;
+let activePhases = new Set(PHASES);
+let activeWriter = ''; // '' = 全ライター
+let currentView = 'calendar';
+
+function saveData() {
+  localStorage.setItem('chichibu_articles_v2', JSON.stringify(articles));
+}
+function saveWriters() {
+  localStorage.setItem('chichibu_writers_v1', JSON.stringify(writers));
+}
+function saveChecklist() {
+  localStorage.setItem('chichibu_cl_tasks_v1', JSON.stringify(checklistTasks));
+  localStorage.setItem('chichibu_cl_checks_v1', JSON.stringify(checklistChecks));
+}
+
+function getSampleData() {
+  const today = new Date();
+  const fmt = d => d.toISOString().split('T')[0];
+  const add = n => { const d = new Date(today); d.setDate(d.getDate()+n); return fmt(d); };
+  return [
+    { id:'1', title:'秩父の新カフェ「山の香り」オープン', writer:'田中花子', phase:'取材予定', interviewDate:add(4), publishDate:add(12), note:'ランチタイムに取材予定', createdAt:fmt(today) },
+    { id:'2', title:'秩父夜祭り特集2026', writer:'鈴木一郎', phase:'掲載日確定', interviewDate:add(-4), publishDate:add(6), note:'写真多め希望', createdAt:fmt(today) },
+    { id:'3', title:'地元企業・山田工業インタビュー', writer:'佐藤美咲', phase:'執筆中', interviewDate:add(-3), publishDate:'', note:'掲載日は調整中', createdAt:fmt(today) },
+    { id:'4', title:'秩父温泉センター全面リニューアル', writer:'', phase:'取材日未定', interviewDate:'', publishDate:'', note:'担当ライター未定', createdAt:fmt(today) },
+    { id:'5', title:'伝統工芸・ちちぶ銘仙の今', writer:'田中花子', phase:'校正中', interviewDate:add(-10), publishDate:add(8), note:'本部確認待ち', createdAt:fmt(today) },
+    { id:'6', title:'芝桜まつり2026開幕レポート', writer:'鈴木一郎', phase:'掲載済み', interviewDate:add(-14), publishDate:add(-7), note:'', createdAt:fmt(today) },
+  ];
+}
+
+// ===== PHASE FILTERS =====
+function renderPhaseFilters() {
+  const container = document.getElementById('phaseFilters');
+  container.innerHTML = '';
+  const allActive = activePhases.size === PHASES.length;
+  const allBtn = document.createElement('button');
+  allBtn.className = 'phase-btn' + (allActive ? ' active' : '');
+  allBtn.style.cssText = 'background:#e0f2fe;color:#0369a1;border-color:#0ea5e9;';
+  allBtn.textContent = 'すべて';
+  allBtn.onclick = toggleAllPhases;
+  container.appendChild(allBtn);
+  PHASES.forEach(phase => {
+    const s = PHASE_STYLE[phase];
+    const btn = document.createElement('button');
+    btn.className = 'phase-btn' + (activePhases.has(phase) ? ' active' : '');
+    btn.style.cssText = `background:${s.bg};color:${s.color};border-color:${s.border};`;
+    btn.textContent = PHASE_ICON[phase] + ' ' + phase;
+    btn.onclick = () => {
+      if (activePhases.has(phase)) activePhases.delete(phase);
+      else activePhases.add(phase);
+      render();
+    };
+    container.appendChild(btn);
+  });
+}
+
+function toggleAllPhases() {
+  activePhases = activePhases.size === PHASES.length ? new Set() : new Set(PHASES);
+  render();
+}
+
+// ===== STATS =====
+function renderStats() {
+  const bar = document.getElementById('statsBar');
+  const monthStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+
+  // 当月に取材日 or 掲載日がある記事（重複なし）
+  const monthArticles = articles.filter(a =>
+    (a.interviewDate && a.interviewDate.startsWith(monthStr)) ||
+    (a.publishDate && a.publishDate.startsWith(monthStr))
+  );
+
+  const byPhase = {};
+  PHASES.forEach(p => byPhase[p] = 0);
+  monthArticles.forEach(a => { if (byPhase[a.phase] !== undefined) byPhase[a.phase]++; });
+
+  let html = `<div class="stat-item">${currentYear}年${currentMonth+1}月の記事 <span class="stat-count" style="color:#0369a1;">${monthArticles.length}</span>件</div><span class="stat-divider">|</span>`;
+  PHASES.forEach(p => {
+    if (byPhase[p] > 0) {
+      const s = PHASE_STYLE[p];
+      html += `<div class="stat-item">${PHASE_ICON[p]} ${p}&nbsp;<span class="stat-count" style="color:${s.color};">${byPhase[p]}</span></div>`;
+    }
+  });
+  bar.innerHTML = html;
+}
+
+// ===== CALENDAR =====
+function changeMonth(delta) {
+  currentMonth += delta;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  render();
+}
+
+function goToday() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  render();
+}
+
+function renderCalendar() {
+  document.getElementById('monthLabel').textContent = `${currentYear}年${currentMonth+1}月`;
+  const body = document.getElementById('calendarBody');
+  body.innerHTML = '';
+  const today = new Date();
+  const todayStr = fmt(today);
+  const firstDow = new Date(currentYear, currentMonth, 1).getDay();
+  const lastDate = new Date(currentYear, currentMonth+1, 0).getDate();
+  const prevLastDate = new Date(currentYear, currentMonth, 0).getDate();
+
+  const filtered = articles.filter(a =>
+    activePhases.has(a.phase) &&
+    (!activeWriter || a.writer === activeWriter)
+  );
+  const dateMap = {};
+  filtered.forEach(a => {
+    [['interview', a.interviewDate], ['publish', a.publishDate]].forEach(([type, date]) => {
+      if (!date) return;
+      if (!dateMap[date]) dateMap[date] = [];
+      dateMap[date].push({ article: a, type });
+    });
+  });
+
+  let row, cellCount = 0;
+  const newRow = () => { row = document.createElement('tr'); body.appendChild(row); };
+  const makeCell = (dayNum, dateStr, isOther, isToday, dow) => {
+    const td = document.createElement('td');
+    if (isOther) td.classList.add('other-month');
+    if (isToday) td.classList.add('today');
+    const numEl = document.createElement('div');
+    numEl.className = 'day-num' + (dow===0 ? ' sun' : dow===6 ? ' sat' : '');
+    numEl.textContent = dayNum;
+    td.appendChild(numEl);
+    const evEl = document.createElement('div');
+    evEl.className = 'day-events';
+    if (dateStr && dateMap[dateStr]) {
+      dateMap[dateStr].sort((a,b) => a.type==='interview'?-1:1).forEach(({article, type}) => {
+        const chip = document.createElement('div');
+        chip.className = `event-chip event-${type}`;
+        chip.title = `${article.title}\n${article.writer||'担当未定'}\n[${article.phase}]`;
+        chip.textContent = (type==='interview'?'📷':'📰') + ' ' + article.title;
+        chip.onclick = e => { e.stopPropagation(); openModal(article.id); };
+        evEl.appendChild(chip);
+      });
+    }
+    td.appendChild(evEl);
+    td.onclick = () => openModal(null, dateStr);
+    return td;
+  };
+
+  newRow();
+  for (let i = firstDow-1; i >= 0; i--) {
+    row.appendChild(makeCell(prevLastDate-i, null, true, false, (firstDow-1-i+0)%7));
+    cellCount++;
+  }
+  for (let d = 1; d <= lastDate; d++) {
+    if (cellCount > 0 && cellCount % 7 === 0) newRow();
+    const dow = (firstDow + d - 1) % 7;
+    const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    row.appendChild(makeCell(d, dateStr, false, dateStr===todayStr, dow));
+    cellCount++;
+  }
+  const rem = (7 - cellCount%7) % 7;
+  for (let d = 1; d <= rem; d++) {
+    if (cellCount % 7 === 0) newRow();
+    row.appendChild(makeCell(d, null, true, false, (cellCount%7)));
+    cellCount++;
+  }
+}
+
+function fmt(d) { return d.toISOString().split('T')[0]; }
+
+// ===== LIST VIEW =====
+function renderList() {
+  const container = document.getElementById('listContainer');
+  const filtered = articles.filter(a =>
+    activePhases.has(a.phase) &&
+    (!activeWriter || a.writer === activeWriter)
+  );
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📋</div><p>表示する記事がありません</p><button class="btn btn-primary" onclick="openModal()">＋ 記事を追加</button></div>`;
+    return;
+  }
+  const sortKey = a => a.publishDate || a.interviewDate || 'zzzz';
+  let html = '';
+  PHASES.forEach(phase => {
+    const group = filtered.filter(a => a.phase===phase).sort((a,b) => sortKey(a).localeCompare(sortKey(b)));
+    if (group.length === 0) return;
+    const s = PHASE_STYLE[phase];
+    html += `<div class="list-phase-group">
+      <div class="list-phase-header" style="background:${s.bg};color:${s.color};border-left:4px solid ${s.border};">
+        ${PHASE_ICON[phase]} ${phase} <span style="opacity:0.65;font-weight:600;">(${group.length}件)</span>
+      </div>`;
+    group.forEach(a => {
+      const s2 = PHASE_STYLE[a.phase];
+      html += `<div class="article-card" style="border-left-color:${s2.border};" onclick="openModal('${esc(a.id)}')">
+        <div class="article-card-body">
+          <div class="article-title">${esc(a.title)}</div>
+          <div class="article-meta">
+            ${a.writer ? `<span>👤 ${esc(a.writer)}</span>` : '<span style="color:#cbd5e1;">👤 担当未定</span>'}
+            ${a.interviewDate ? `<span>📷 取材: ${a.interviewDate}</span>` : ''}
+            ${a.publishDate ? `<span>📰 掲載: ${a.publishDate}</span>` : ''}
+            ${a.note ? `<span>💬 ${esc(a.note.length>30?a.note.substring(0,30)+'…':a.note)}</span>` : ''}
+          </div>
+        </div>
+        <span class="phase-badge" style="background:${s2.bg};color:${s2.color};border-color:${s2.border};">${PHASE_ICON[a.phase]} ${a.phase}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== VIEW TOGGLE =====
+function setView(v) {
+  currentView = v;
+  document.getElementById('calendarView').style.display = v==='calendar' ? '' : 'none';
+  document.getElementById('listView').style.display = v==='list' ? '' : 'none';
+  document.getElementById('checklistView').style.display = v==='checklist' ? '' : 'none';
+  document.getElementById('calViewBtn').classList.toggle('active', v==='calendar');
+  document.getElementById('listViewBtn').classList.toggle('active', v==='list');
+  document.getElementById('checkViewBtn').classList.toggle('active', v==='checklist');
+  // チェックリスト表示時はナビバー・レジェンドを一部制御
+  const legend = document.querySelector('.legend');
+  if (legend) legend.style.display = v==='checklist' ? 'none' : '';
+  render();
+}
+
+// ===== MODAL =====
+function openModal(id=null, defaultDate=null) {
+  editingId = id;
+  const btnDelete = document.getElementById('btnDelete');
+  if (id) {
+    const a = articles.find(x => x.id===id);
+    if (!a) return;
+    document.getElementById('modalTitle').textContent = '✏️ 記事を編集';
+    document.getElementById('fTitle').value = a.title;
+    document.getElementById('fWriter').value = a.writer||'';
+    document.getElementById('fPhase').value = a.phase;
+    document.getElementById('fInterviewDate').value = a.interviewDate||'';
+    document.getElementById('fPublishDate').value = a.publishDate||'';
+    document.getElementById('fNote').value = a.note||'';
+    btnDelete.style.display = 'inline-flex';
+    btnDelete.textContent = '🗑 削除';
+    btnDelete.className = 'btn btn-danger';
+  } else {
+    document.getElementById('modalTitle').textContent = '✏️ 記事を追加';
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fWriter').value = '';
+    document.getElementById('fPhase').value = '取材日未定';
+    document.getElementById('fInterviewDate').value = '';
+    document.getElementById('fPublishDate').value = defaultDate||'';
+    document.getElementById('fNote').value = '';
+    btnDelete.style.display = 'none';
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fTitle').focus(), 150);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+function handleOverlayClick(e) {
+  if (e.target===document.getElementById('modalOverlay')) closeModal();
+}
+
+function saveArticle() {
+  const titleEl = document.getElementById('fTitle');
+  const title = titleEl.value.trim();
+  if (!title) {
+    titleEl.focus();
+    titleEl.style.borderColor = '#ef4444';
+    titleEl.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.15)';
+    setTimeout(() => { titleEl.style.borderColor=''; titleEl.style.boxShadow=''; }, 2500);
+    return;
+  }
+  const now = new Date().toISOString();
+  const data = {
+    id: editingId || Date.now().toString(),
+    title,
+    writer: document.getElementById('fWriter').value.trim(),
+    phase: document.getElementById('fPhase').value,
+    interviewDate: document.getElementById('fInterviewDate').value,
+    publishDate: document.getElementById('fPublishDate').value,
+    note: document.getElementById('fNote').value.trim(),
+    updatedAt: now,
+  };
+  if (editingId) {
+    const idx = articles.findIndex(a => a.id===editingId);
+    if (idx >= 0) { data.createdAt = articles[idx].createdAt; articles[idx] = data; }
+    showToast('✅ 記事を更新しました');
+  } else {
+    data.createdAt = now;
+    articles.push(data);
+    showToast('✅ 記事を追加しました');
+  }
+  saveData(); closeModal(); render();
+}
+
+function confirmDelete() {
+  const btn = document.getElementById('btnDelete');
+  if (btn.classList.contains('btn-delete-confirm')) {
+    articles = articles.filter(a => a.id!==editingId);
+    saveData(); closeModal();
+    showToast('🗑 記事を削除しました');
+    render();
+  } else {
+    btn.textContent = '本当に削除する？';
+    btn.className = 'btn btn-delete-confirm';
+    setTimeout(() => { btn.textContent='🗑 削除'; btn.className='btn btn-danger'; }, 3000);
+  }
+}
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg) {
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimer = setTimeout(() => {
+    el.classList.add('hide');
+    setTimeout(() => el.remove(), 350);
+  }, 2500);
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') {
+    if (document.getElementById('writerManagerOverlay').classList.contains('open')) { closeWriterManager(); return; }
+    closeModal();
+  }
+  if ((e.ctrlKey||e.metaKey) && e.key==='Enter') {
+    if (document.getElementById('modalOverlay').classList.contains('open')) saveArticle();
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (currentView === 'calendar') requestAnimationFrame(fitCalendar);
+});
+
+// ===== TODO PANEL =====
+function renderTodoPanel() {
+  const panel = document.getElementById('todoPanel');
+  if (!panel) return;
+
+  // 「日程なし」= 取材日も掲載日も両方空の記事（掲載済み以外）
+  const undated = articles.filter(a =>
+    activePhases.has(a.phase) &&
+    a.phase !== '掲載済み' &&
+    !a.interviewDate &&
+    !a.publishDate &&
+    (!activeWriter || a.writer === activeWriter)
+  );
+
+  let html = `
+    <div class="todo-panel-header">
+      <span class="todo-panel-title">📋 日程未定リスト</span>
+      <span class="todo-count">${undated.length}</span>
+    </div>
+    <div class="todo-list">`;
+
+  if (undated.length === 0) {
+    html += `<div class="todo-empty">日程未定の記事はありません ✓</div>`;
+  } else {
+    undated.forEach(a => {
+      const s = PHASE_STYLE[a.phase];
+      html += `
+        <div class="todo-item" onclick="openModal('${esc(a.id)}')">
+          <div class="todo-item-title">${esc(a.title)}</div>
+          <div class="todo-item-meta">
+            <span class="todo-item-phase" style="background:${s.bg};color:${s.color};border-color:${s.border};">${PHASE_ICON[a.phase]} ${a.phase}</span>
+            ${a.writer ? `<span>· ${esc(a.writer)}</span>` : ''}
+          </div>
+        </div>`;
+    });
+  }
+  html += `</div>`;
+  panel.innerHTML = html;
+}
+
+// ===== WRITER FILTER =====
+function setWriterFilter(val) {
+  activeWriter = val;
+  const sel = document.getElementById('writerFilter');
+  if (sel) sel.classList.toggle('filtered', !!val);
+  render();
+}
+
+function renderWriterFilter() {
+  const sel = document.getElementById('writerFilter');
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">全ライター</option>';
+  writers.forEach(w => {
+    const opt = document.createElement('option');
+    opt.value = w;
+    opt.textContent = w;
+    if (w === current) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  sel.classList.toggle('filtered', !!activeWriter);
+
+  // datalistも更新
+  const dl = document.getElementById('writerDatalist');
+  if (dl) {
+    dl.innerHTML = '';
+    writers.forEach(w => {
+      const opt = document.createElement('option');
+      opt.value = w;
+      dl.appendChild(opt);
+    });
+  }
+}
+
+// ===== WRITER MANAGER =====
+function openWriterManager() {
+  renderWriterManagerList();
+  document.getElementById('writerManagerOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('newWriterInput').focus(), 150);
+}
+function closeWriterManager() {
+  document.getElementById('writerManagerOverlay').classList.remove('open');
+}
+function handleWriterOverlayClick(e) {
+  if (e.target === document.getElementById('writerManagerOverlay')) closeWriterManager();
+}
+
+function renderWriterManagerList() {
+  const container = document.getElementById('writerListContainer');
+  if (!container) return;
+  if (writers.length === 0) {
+    container.innerHTML = '<div style="color:#94a3b8;font-size:0.85rem;text-align:center;padding:12px;">登録済みライターはいません</div>';
+    return;
+  }
+  container.innerHTML = writers.map(w => `
+    <div class="writer-list-item">
+      <span>👤 ${esc(w)}</span>
+      <button class="btn-remove-writer" onclick="removeWriter('${esc(w)}')">削除</button>
+    </div>`).join('');
+}
+
+function addWriter() {
+  const input = document.getElementById('newWriterInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (writers.includes(name)) {
+    input.style.borderColor = '#f59e0b';
+    setTimeout(() => input.style.borderColor = '', 1500);
+    return;
+  }
+  writers.push(name);
+  saveWriters();
+  input.value = '';
+  renderWriterManagerList();
+  renderWriterFilter();
+  showToast(`✅ ${name} を追加しました`);
+}
+
+function removeWriter(name) {
+  writers = writers.filter(w => w !== name);
+  saveWriters();
+  if (activeWriter === name) { activeWriter = ''; }
+  renderWriterManagerList();
+  renderWriterFilter();
+  render();
+  showToast(`🗑 ${name} を削除しました`);
+}
+
+// ===== CHECKLIST =====
+let editingTaskName = null; // 現在編集中のタスク名
+
+function monthKey() {
+  return `${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+}
+
+function renderChecklist() {
+  const key = monthKey();
+  const checked = checklistChecks[key] || [];
+  const total = checklistTasks.length;
+  const doneCount = checked.length;
+  const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+  const allDone = total > 0 && doneCount === total;
+
+  document.getElementById('checklistMonthTitle').textContent = `${currentYear}年${currentMonth+1}月のチェックリスト`;
+  const badge = document.getElementById('checklistDoneBadge');
+  badge.innerHTML = allDone
+    ? `<span class="checklist-done-badge">🎉 全完了！</span>`
+    : `<span style="font-size:0.78rem;color:#64748b;font-weight:700;">${pct}%</span>`;
+
+  document.getElementById('checklistProgressBar').style.width = pct + '%';
+  document.getElementById('checklistProgressText').textContent = `${doneCount} / ${total} 完了`;
+
+  const list = document.getElementById('checklistTaskList');
+  if (total === 0) {
+    list.innerHTML = `<div class="checklist-empty">タスクがありません。下の入力欄から追加してください。</div>`;
+    return;
+  }
+
+  // 未完了 → 完了の順
+  const unchecked = checklistTasks.filter(t => !checked.includes(t));
+  const done = checklistTasks.filter(t => checked.includes(t));
+  const ordered = [...unchecked, ...done];
+
+  list.innerHTML = '';
+  ordered.forEach(task => {
+    const isDone = checked.includes(task);
+    const isEditing = editingTaskName === task;
+
+    const item = document.createElement('div');
+    item.className = `checklist-task-item ${isDone ? 'checked' : ''}`;
+    if (!isEditing) item.onclick = () => toggleCheck(task);
+
+    const checkbox = document.createElement('div');
+    checkbox.className = 'task-checkbox';
+    checkbox.textContent = isDone ? '✓' : '';
+    item.appendChild(checkbox);
+
+    if (isEditing) {
+      // 編集モード
+      const input = document.createElement('input');
+      input.className = 'task-edit-input';
+      input.value = task;
+      input.onclick = e => e.stopPropagation();
+      input.onkeydown = e => {
+        if (e.key === 'Enter' && !e.isComposing) saveTaskEdit(task, input.value);
+        if (e.key === 'Escape') { editingTaskName = null; renderChecklist(); }
+      };
+      input.onblur = () => saveTaskEdit(task, input.value);
+      item.appendChild(input);
+      // フォーカスを当てる
+      setTimeout(() => { input.focus(); input.select(); }, 30);
+    } else {
+      const label = document.createElement('div');
+      label.className = 'task-label';
+      label.textContent = task;
+      item.appendChild(label);
+    }
+
+    // アクションボタン
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+
+    if (!isEditing) {
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn-task-action';
+      editBtn.textContent = '✏️';
+      editBtn.title = '編集';
+      editBtn.onclick = e => { e.stopPropagation(); editingTaskName = task; renderChecklist(); };
+      actions.appendChild(editBtn);
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-task-action danger';
+    delBtn.textContent = '✕';
+    delBtn.title = '削除';
+    delBtn.onclick = e => { e.stopPropagation(); removeChecklistTask(task); };
+    actions.appendChild(delBtn);
+
+    item.appendChild(actions);
+    list.appendChild(item);
+  });
+}
+
+function saveTaskEdit(oldName, newValue) {
+  const newName = newValue.trim();
+  editingTaskName = null;
+  if (!newName || newName === oldName) { renderChecklist(); return; }
+  if (checklistTasks.includes(newName)) { renderChecklist(); return; }
+  // タスク名を更新（全月のチェック状態も引き継ぎ）
+  const idx = checklistTasks.indexOf(oldName);
+  if (idx >= 0) checklistTasks[idx] = newName;
+  Object.keys(checklistChecks).forEach(k => {
+    const ci = checklistChecks[k].indexOf(oldName);
+    if (ci >= 0) checklistChecks[k][ci] = newName;
+  });
+  saveChecklist();
+  renderChecklist();
+  showToast('✅ タスク名を更新しました');
+}
+
+function toggleCheck(taskName) {
+  const key = monthKey();
+  if (!checklistChecks[key]) checklistChecks[key] = [];
+  const idx = checklistChecks[key].indexOf(taskName);
+  if (idx >= 0) checklistChecks[key].splice(idx, 1);
+  else checklistChecks[key].push(taskName);
+  saveChecklist();
+  renderChecklist();
+}
+
+function addChecklistTask() {
+  const input = document.getElementById('newTaskInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (checklistTasks.includes(name)) {
+    input.style.borderColor = '#f59e0b';
+    setTimeout(() => input.style.borderColor = '', 1500);
+    return;
+  }
+  checklistTasks.push(name);
+  saveChecklist();
+  input.value = '';
+  input.focus();
+  renderChecklist();
+  showToast(`✅ 「${name}」を追加しました`);
+}
+
+function removeChecklistTask(taskName) {
+  checklistTasks = checklistTasks.filter(t => t !== taskName);
+  Object.keys(checklistChecks).forEach(k => {
+    checklistChecks[k] = checklistChecks[k].filter(t => t !== taskName);
+  });
+  if (editingTaskName === taskName) editingTaskName = null;
+  saveChecklist();
+  renderChecklist();
+}
+
+// ===== FIT CALENDAR =====
+function fitCalendar() {
+  const rows = document.querySelectorAll('#calendarBody tr');
+  if (!rows.length) return;
+  const wrapper = document.querySelector('.calendar-wrapper');
+  const thead = document.querySelector('.calendar thead');
+  if (!wrapper || !thead) return;
+  const available = wrapper.clientHeight - thead.offsetHeight - 2;
+  if (available <= 0) return;
+  const rowH = Math.max(70, Math.floor(available / rows.length));
+  rows.forEach(r => r.style.height = rowH + 'px');
+}
+
+// ===== RENDER =====
+function render() {
+  renderStats();
+  renderPhaseFilters();
+  renderWriterFilter();
+  if (currentView==='calendar') {
+    renderCalendar();
+    renderTodoPanel();
+    requestAnimationFrame(fitCalendar);
+  } else if (currentView==='list') {
+    renderList();
+  } else if (currentView==='checklist') {
+    renderChecklist();
+  }
+}
+
+saveData();
+render();
+</script>
+</body>
+</html>
